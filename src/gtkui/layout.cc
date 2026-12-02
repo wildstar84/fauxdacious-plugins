@@ -48,7 +48,7 @@ enum {
  gtk_widget_destroyed, & (w))
 
 typedef struct {
-    String name;
+    String id, name;
     PluginHandle * plugin;
     GtkWidget * widget, * vbox, * paned, * window;
     GtkWindow * parentwin;
@@ -68,6 +68,7 @@ static Item * item_new (const char * name)
     int dpi = audgui_get_dpi ();
 
     Item * item = new Item ();
+    item->id = String (); /* not yet known in layout_load() */
     item->name = String (name);
     item->plugin = nullptr;
     item->widget = item->vbox = item->paned = item->window = nullptr;
@@ -280,6 +281,12 @@ static GtkWidget * paned_new (bool vertical, bool after, int w, int h)
     return paned;
 }
 
+static gboolean configure_cb (GtkWidget * widget, GdkEventConfigure * event, Item * item)
+{
+    gtk_window_get_position ((GtkWindow *) widget, & item->x, & item->y);
+    return false;
+}
+
 static gboolean delete_cb (GtkWidget * widget)
 {
     layout_disable (widget);
@@ -352,8 +359,8 @@ static GtkWidget * item_get_parent (Item * item)
 
 static void item_add (Item * item)
 {
-    g_return_if_fail (item->name && item->widget && item->vbox && ! item->paned
-            && ! item->window && item->dock < DOCKS);
+    g_return_if_fail (item->id && item->name && item->widget && item->vbox
+            && ! item->paned && ! item->window && item->dock < DOCKS);
 
     item->rszcnt = 0;
     if (item->dock < 0)  // isFloating:
@@ -424,14 +431,19 @@ G_GNUC_END_IGNORE_DEPRECATIONS
                 item->wprev = wtb;
         }
         else
-            gtk_window_set_role ((GtkWindow *) item->window, "plugin");
+        {
+            StringBuf role = str_concat ({"plugin-", item->id});
+            gtk_window_set_role ((GtkWindow *) item->window, role);
+        }
 
         gtk_container_set_border_width ((GtkContainer *) item->window, 2);
 
+        g_signal_connect (item->window, "configure-event", (GCallback)
+                configure_cb, item);
         g_signal_connect_swapped (item->window, "delete-event", (GCallback)
-         delete_cb, item->widget);
+                delete_cb, item->widget);
         g_signal_connect_swapped (item->window, "key-press-event", (GCallback)
-         escape_cb, item->widget);
+                escape_cb, item->widget);
 
         if (item->x >= 0 && item->y >= 0)
             gtk_window_move ((GtkWindow *) item->window, item->x, item->y);
@@ -564,14 +576,19 @@ static void item_remove (Item * item)
 
 static void size_changed_cb (GtkWidget * widget, GdkRectangle * rect, Item * item)
 {
-    item->w = rect->width;
-    item->h = rect->height;
+    if (item->window)
+    {
+        /* more precise than the sizes in the GdkRectangle parameter */
+        gtk_window_get_size ((GtkWindow *) item->window, & item->w, & item->h);
+    }
+    else
+    {
+        item->w = rect->width;
+        item->h = rect->height;
+    }
 
     if (item->dock < 0)
     {
-        g_return_if_fail (item->window);
-        gtk_window_get_position ((GtkWindow *) item->window, & item->x, & item->y);
-        gtk_window_get_size ((GtkWindow *) item->window, & item->w, & item->h);
         item->wprev = item->w;  // JWT:WE'RE UNDOCKED, SO REMEMBER NEW SIZE:
         item->hprev = item->h;
     }
@@ -582,6 +599,9 @@ static void size_changed_cb (GtkWidget * widget, GdkRectangle * rect, Item * ite
 void layout_add (PluginHandle * plugin, GtkWidget * widget, GtkWidget * window)
 {
     g_return_if_fail (layout && center && plugin && widget);
+
+    const char * id = aud_plugin_get_basename (plugin);
+    g_return_if_fail (id);
 
     const char * name = aud_plugin_get_name (plugin);
     g_return_if_fail (name);
@@ -598,6 +618,7 @@ void layout_add (PluginHandle * plugin, GtkWidget * widget, GtkWidget * window)
     else
         item = item_new (name);
 
+    item->id = String (id);
     item->plugin = plugin;
     item->widget = widget;
     NULL_ON_DESTROY (item->widget);
