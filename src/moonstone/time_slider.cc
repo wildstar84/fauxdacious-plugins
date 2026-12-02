@@ -67,7 +67,11 @@ TimeSlider::TimeSlider(QWidget * parent)
     : QSlider(Qt::Horizontal, parent), m_label(new TimeSliderLabel(parent))
 {
     setFocusPolicy(Qt::NoFocus);
-    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+#ifdef Q_OS_DARWIN
+    setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Preferred);
+#else
+    setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
+#endif
     setStyle(new TimeSliderStyle());
 
     m_label->setContentsMargins(audqt::sizes.FourPt, 0, 0, 0);

@@ -1264,7 +1264,7 @@ void * LyricWikiQt::get_qt_widget ()
     timer = new QTimer (textedit);
     timer->setInterval (200);  // Set the interval to 200ms
 
-#ifdef Q_OS_MAC  // Mac-specific font tweaks
+#ifdef Q_OS_DARWIN  // Mac-specific font tweaks
     textedit->document ()->setDefaultFont (QApplication::font ("QTipLabel"));
 #endif
 

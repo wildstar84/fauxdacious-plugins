@@ -25,7 +25,7 @@
 
 FilterInput::FilterInput (QWidget * parent) : QLineEdit (parent)
 {
-#ifdef Q_OS_MAC
+#ifdef Q_OS_DARWIN
     setStyleSheet (
         "QLineEdit {"
         "   padding: 2px 4px;"
