@@ -288,15 +288,23 @@ static void emit_seek (void * data, GObject * object)
 }
 
 static gboolean next_cb (MprisMediaPlayer2Player * object, GDBusMethodInvocation *
- call, void * unused)
+        call, void * unused)
 {
     aud_drct_pl_next ();
     mpris_media_player2_player_complete_next (object, call);
     return true;
 }
 
+static gboolean open_uri_cb (MprisMediaPlayer2Player * object,
+        GDBusMethodInvocation * call, const char * uri, void * unused)
+{
+    aud_drct_pl_open (uri);
+    mpris_media_player2_player_complete_open_uri (object, call);
+    return true;
+}
+
 static gboolean pause_cb (MprisMediaPlayer2Player * object,
- GDBusMethodInvocation * call, void * unused)
+        GDBusMethodInvocation * call, void * unused)
 {
     if (aud_drct_get_playing () && ! aud_drct_get_paused ())
         aud_drct_pause ();
@@ -306,7 +314,7 @@ static gboolean pause_cb (MprisMediaPlayer2Player * object,
 }
 
 static gboolean play_cb (MprisMediaPlayer2Player * object, GDBusMethodInvocation *
- call, void * unused)
+        call, void * unused)
 {
     aud_drct_play ();
     mpris_media_player2_player_complete_play (object, call);
@@ -314,7 +322,7 @@ static gboolean play_cb (MprisMediaPlayer2Player * object, GDBusMethodInvocation
 }
 
 static gboolean play_pause_cb (MprisMediaPlayer2Player * object,
- GDBusMethodInvocation * call, void * unused)
+        GDBusMethodInvocation * call, void * unused)
 {
     aud_drct_play_pause ();
     mpris_media_player2_player_complete_play_pause (object, call);
@@ -322,7 +330,7 @@ static gboolean play_pause_cb (MprisMediaPlayer2Player * object,
 }
 
 static gboolean previous_cb (MprisMediaPlayer2Player * object,
- GDBusMethodInvocation * call, void * unused)
+        GDBusMethodInvocation * call, void * unused)
 {
     aud_drct_pl_prev ();
     mpris_media_player2_player_complete_previous (object, call);
@@ -330,7 +338,7 @@ static gboolean previous_cb (MprisMediaPlayer2Player * object,
 }
 
 static gboolean seek_cb (MprisMediaPlayer2Player * object,
- GDBusMethodInvocation * call, int64_t offset, void * unused)
+        GDBusMethodInvocation * call, int64_t offset, void * unused)
 {
     aud_drct_seek (aud_drct_get_time () + offset / 1000);
     mpris_media_player2_player_complete_seek (object, call);
@@ -338,7 +346,8 @@ static gboolean seek_cb (MprisMediaPlayer2Player * object,
 }
 
 static gboolean set_position_cb (MprisMediaPlayer2Player * object,
- GDBusMethodInvocation * call, const char * track, int64_t pos, void * unused)
+        GDBusMethodInvocation * call, const char * track, int64_t pos,
+        void * unused)
 {
     if (aud_drct_get_playing ())
         aud_drct_seek (pos / 1000);
@@ -348,7 +357,7 @@ static gboolean set_position_cb (MprisMediaPlayer2Player * object,
 }
 
 static gboolean stop_cb (MprisMediaPlayer2Player * object, GDBusMethodInvocation *
- call, void * unused)
+        call, void * unused)
 {
     if (aud_drct_get_playing ())
         aud_drct_stop ();
@@ -404,7 +413,7 @@ bool MPRIS2Plugin::init ()
     }
 
     g_bus_own_name_on_connection (bus, "org.mpris.MediaPlayer2.fauxdacious",
-     (GBusNameOwnerFlags) 0, nullptr, nullptr, nullptr, nullptr);
+            (GBusNameOwnerFlags) 0, nullptr, nullptr, nullptr, nullptr);
 
     object_core = (GObject *) mpris_media_player2_skeleton_new ();
 
@@ -455,6 +464,7 @@ bool MPRIS2Plugin::init ()
     timer_add (TimerRate::Hz4, update, object_player);
 
     g_signal_connect (object_player, "handle-next", (GCallback) next_cb, nullptr);
+    g_signal_connect (object_player, "handle-open-uri", (GCallback) open_uri_cb, nullptr);
     g_signal_connect (object_player, "handle-pause", (GCallback) pause_cb, nullptr);
     g_signal_connect (object_player, "handle-play", (GCallback) play_cb, nullptr);
     g_signal_connect (object_player, "handle-play-pause", (GCallback) play_pause_cb, nullptr);
@@ -466,9 +476,9 @@ bool MPRIS2Plugin::init ()
     g_signal_connect (object_player, "notify::volume", (GCallback) volume_changed, nullptr);
 
     if (! g_dbus_interface_skeleton_export ((GDBusInterfaceSkeleton *)
-     object_core, bus, "/org/mpris/MediaPlayer2", & error) ||
-     ! g_dbus_interface_skeleton_export ((GDBusInterfaceSkeleton *)
-     object_player, bus, "/org/mpris/MediaPlayer2", & error))
+            object_core, bus, "/org/mpris/MediaPlayer2", & error) ||
+            ! g_dbus_interface_skeleton_export ((GDBusInterfaceSkeleton *)
+            object_player, bus, "/org/mpris/MediaPlayer2", & error))
     {
         cleanup ();
         AUDERR ("%s\n", error->message);
