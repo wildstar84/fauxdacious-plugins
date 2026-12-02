@@ -54,7 +54,7 @@ public:
     {
         setObjectName (item->id ());
         setWindowTitle (item->name ());
-        setWindowRole ("plugin");
+        setWindowRole (QString("plugin-") + item->id());
         setWidget (item->widget ());
         setContextMenuPolicy (Qt::PreventContextMenu);
 
@@ -182,6 +182,8 @@ MainWindow::MainWindow () :
     setDockOptions (QMainWindow::AllowTabbedDocks);  // JWT:ALLOW >1 DOCS PER SIDE.
     auto toolbar = new ToolBar (this, items);
     addToolBar (Qt::TopToolBarArea, toolbar);
+    for (auto button : toolbar->findChildren<QToolButton *>())
+        button->setFocusPolicy (Qt::TabFocus);
 
     if (m_search_tool)
         aud_plugin_add_watch (m_search_tool, plugin_watcher, this);
